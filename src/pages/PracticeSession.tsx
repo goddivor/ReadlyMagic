@@ -5,13 +5,12 @@ import AppLayout from "../layouts/AppLayout"
 import Button from "../components/Button"
 import WordCard from "../components/WordCard"
 import { useSession } from "../context/SessionContext"
-import { sightWords, getRandomEncouragement } from "../data/mock"
+import { getRandomEncouragement } from "../data/mock"
 
 export default function PracticeSession() {
   const navigate = useNavigate()
-  const { session, markWord, nextWord, isComplete } = useSession()
-  const words = sightWords[session.level]
-  const currentWord = words[session.currentWordIndex]
+  const { session, answerWord, isComplete } = useSession()
+  const currentWord = session.words[session.currentWordIndex]
 
   useEffect(() => {
     if (isComplete) {
@@ -19,11 +18,10 @@ export default function PracticeSession() {
     }
   }, [isComplete, navigate])
 
-  if (isComplete) return null
+  if (isComplete || !currentWord) return null
 
   const handleResponse = (known: boolean) => {
-    markWord(currentWord, known)
-    nextWord()
+    answerWord(currentWord, known)
   }
 
   return (
@@ -38,7 +36,7 @@ export default function PracticeSession() {
         <WordCard
           word={currentWord}
           index={session.currentWordIndex}
-          total={words.length}
+          total={session.words.length}
         />
 
         <div className="space-y-3">

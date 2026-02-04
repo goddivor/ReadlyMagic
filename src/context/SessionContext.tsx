@@ -1,7 +1,16 @@
 import { createContext, useContext, useState, type ReactNode } from "react"
+import { getRandomWords } from "../data/mock"
+
+export interface LastSessionData {
+  date: string
+  level: number
+  wordsKnown: number
+  totalWords: number
+}
 
 interface SessionState {
   level: number
+  words: string[]
   currentWordIndex: number
   knownWords: string[]
   learningWords: string[]
@@ -9,15 +18,16 @@ interface SessionState {
 
 interface SessionContextType {
   session: SessionState
+  lastSession: LastSessionData | null
   setLevel: (level: number) => void
-  markWord: (word: string, known: boolean) => void
-  nextWord: () => void
+  answerWord: (word: string, known: boolean) => void
   resetSession: () => void
   isComplete: boolean
 }
 
 const initialSession: SessionState = {
   level: 1,
+  words: [],
   currentWordIndex: 0,
   knownWords: [],
   learningWords: [],
@@ -27,35 +37,50 @@ const SessionContext = createContext<SessionContextType | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionState>(initialSession)
+  const [lastSession, setLastSession] = useState<LastSessionData | null>(null)
 
   const setLevel = (level: number) => {
-    setSession({ ...initialSession, level })
+    const words = getRandomWords(level)
+    setSession({ ...initialSession, level, words })
   }
 
-  const markWord = (word: string, known: boolean) => {
-    setSession((prev) => ({
-      ...prev,
-      knownWords: known ? [...prev.knownWords, word] : prev.knownWords,
-      learningWords: known ? prev.learningWords : [...prev.learningWords, word],
-    }))
-  }
+  const answerWord = (word: string, known: boolean) => {
+    setSession((prev) => {
+      const knownWords = known ? [...prev.knownWords, word] : prev.knownWords
+      const learningWords = known ? prev.learningWords : [...prev.learningWords, word]
+      const nextIndex = prev.currentWordIndex + 1
 
-  const nextWord = () => {
-    setSession((prev) => ({
-      ...prev,
-      currentWordIndex: prev.currentWordIndex + 1,
-    }))
+      if (nextIndex >= prev.words.length) {
+        setLastSession({
+          date: new Date().toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          level: prev.level,
+          wordsKnown: knownWords.length,
+          totalWords: prev.words.length,
+        })
+      }
+
+      return {
+        ...prev,
+        knownWords,
+        learningWords,
+        currentWordIndex: nextIndex,
+      }
+    })
   }
 
   const resetSession = () => {
     setSession(initialSession)
   }
 
-  const isComplete = session.currentWordIndex >= 10
+  const isComplete = session.words.length > 0 && session.currentWordIndex >= session.words.length
 
   return (
     <SessionContext.Provider
-      value={{ session, setLevel, markWord, nextWord, resetSession, isComplete }}
+      value={{ session, lastSession, setLevel, answerWord, resetSession, isComplete }}
     >
       {children}
     </SessionContext.Provider>
